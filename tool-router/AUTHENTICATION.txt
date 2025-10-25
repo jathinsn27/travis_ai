@@ -1,0 +1,95 @@
+COMPOSIO AUTHENTICATION GUIDE
+=============================
+
+The MCP server now uses REAL Composio API calls. Here's how to authenticate properly:
+
+OPTION 1: Authenticate via Composio Dashboard (Recommended)
+------------------------------------------------------------
+
+1. Go to: https://app.composio.dev/
+2. Log in with the same account as your COMPOSIO_API_KEY
+3. Navigate to "Apps" or "Connections"
+4. Click "Connect" for Slack:
+   - Click "+ Add App" or find Slack in the list
+   - Click "Connect" button
+   - Authorize Composio to access your Slack workspace
+   - Select which workspace and permissions to grant
+5. Repeat for Notion if needed
+
+Once connected in the dashboard, Claude Desktop will automatically use those connections!
+
+OPTION 2: Authenticate via Claude Desktop
+------------------------------------------
+
+1. In Claude Desktop, ask: "Check my Slack connection status"
+2. Claude will use COMPOSIO_MANAGE_CONNECTIONS tool
+3. It will return an auth_url if not connected
+4. Copy and open that URL in your browser
+5. Complete the OAuth flow
+6. Return to Claude and try again
+
+TESTING AUTHENTICATION
+----------------------
+
+In Claude Desktop, try these commands:
+
+1. Check connection status:
+   "Check if I'm connected to Slack"
+
+2. Get authentication URL:
+   "Help me authenticate with Slack"
+
+3. Test after connecting:
+   "List available Slack tools"
+   "Send a test message to #general"
+
+TROUBLESHOOTING
+---------------
+
+If you get "not authenticated" errors:
+
+1. **Verify API Key**: Make sure COMPOSIO_API_KEY in Claude config matches
+   the account you're logging into at app.composio.dev
+
+2. **Check Dashboard**: Go to https://app.composio.dev/apps
+   - You should see Slack/Notion listed as "Connected"
+   - If not, click "Connect" and complete OAuth
+
+3. **Restart Claude Desktop**: After connecting apps in dashboard:
+   - Quit Claude Desktop (Cmd+Q)
+   - Reopen it
+   - Try again
+
+4. **Check Entity ID**: The code uses entity_id="default_user"
+   - This should match your Composio user
+   - If you have multiple users, you may need to specify the right one
+
+5. **View Logs**: Check what's happening:
+   tail -f ~/Library/Logs/Claude/mcp*.log
+
+COMMON ISSUES
+-------------
+
+Issue: "No connected accounts found"
+Solution: Connect the app at https://app.composio.dev/apps first
+
+Issue: "Invalid auth_url"
+Solution: The URL format is https://app.composio.dev/apps/slack/connect
+         Open it directly in your browser
+
+Issue: "Tool execution failed"
+Solution: Make sure:
+         1. App is connected (check dashboard)
+         2. You're using the correct action name
+         3. The parameters match the tool's schema
+
+WORKFLOW EXAMPLE
+----------------
+
+Correct order:
+1. Connect Slack at app.composio.dev ✓
+2. In Claude: "Check my Slack connection" → Should show "connected"
+3. In Claude: "Send 'Hello' to #general" → Should work!
+
+Need help? Check the Composio docs: https://docs.composio.dev
+

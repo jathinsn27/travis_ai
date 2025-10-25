@@ -1,0 +1,80 @@
+COMPOSIO TOOL ROUTER - SETUP INSTRUCTIONS
+==========================================
+
+This MCP server exposes Composio Tool Router for Notion and Slack integration.
+
+STEP 1: Get Composio API Key
+-----------------------------
+1. Visit: https://app.composio.dev/settings
+2. Sign up / Log in
+3. Copy your API key
+
+STEP 2: Configure Environment
+------------------------------
+Create a .env file in this directory:
+
+echo "COMPOSIO_API_KEY=your_actual_key_here" > .env
+
+Or export as environment variable:
+
+export COMPOSIO_API_KEY=your_actual_key_here
+
+STEP 3: Configure Claude Desktop
+---------------------------------
+Edit: ~/Library/Application Support/Claude/claude_desktop_config.json
+
+Add this configuration:
+
+{
+  "mcpServers": {
+    "composio-tool-router": {
+      "command": "/Users/tanmay/Documents/calhacks/tool-router/venv/bin/python",
+      "args": ["/Users/tanmay/Documents/calhacks/tool-router/main.py"],
+      "env": {
+        "COMPOSIO_API_KEY": "your_actual_key_here",
+        "COMPOSIO_CACHE_DIR": "/Users/tanmay/Documents/calhacks/tool-router/.cache"
+      }
+    }
+  }
+}
+
+STEP 4: Restart Claude Desktop
+-------------------------------
+1. Completely quit Claude Desktop (Cmd+Q)
+2. Reopen Claude Desktop
+
+STEP 5: Test It
+---------------
+In Claude Desktop, ask:
+"What tools do you have access to?"
+
+You should see:
+- COMPOSIO_SEARCH_TOOLS
+- COMPOSIO_MANAGE_CONNECTIONS
+- COMPOSIO_MULTI_EXECUTE_TOOL
+
+USAGE EXAMPLE
+-------------
+You: "Find tools to create a Notion page and send a Slack message"
+
+Claude will use:
+1. COMPOSIO_SEARCH_TOOLS to discover Notion and Slack tools
+2. COMPOSIO_MANAGE_CONNECTIONS to set up authentication (you'll get OAuth links)
+3. COMPOSIO_MULTI_EXECUTE_TOOL to execute the actual actions
+
+AVAILABLE TOOLS
+---------------
+- COMPOSIO_SEARCH_TOOLS: Discover available tools for your task
+- COMPOSIO_MANAGE_CONNECTIONS: Manage OAuth connections to Notion/Slack
+- COMPOSIO_MULTI_EXECUTE_TOOL: Execute multiple tools in parallel
+
+TROUBLESHOOTING
+---------------
+Check Claude Desktop logs:
+tail -f ~/Library/Logs/Claude/mcp*.log
+
+Common issues:
+1. "spawn python ENOENT" → Use full path to Python in config
+2. "API key not set" → Check .env file or env variables in config
+3. "JSON parse error" → Old issue, should be fixed with this version
+

@@ -1,0 +1,143 @@
+📝 NOTION INTEGRATION GUIDE
+============================
+
+✅ Notion is connected to default_user
+
+THE KEY ISSUE
+-------------
+Notion pages ALWAYS need a parent:
+- Either a parent page_id
+- Or a parent database_id
+
+You CANNOT create a standalone page without a parent!
+
+HOW TO USE NOTION IN CLAUDE
+----------------------------
+
+Step 1: DISCOVER YOUR NOTION STRUCTURE
+---------------------------------------
+In Claude Desktop, ask:
+
+  "Use Composio to search my Notion workspace and show me 
+   all pages and databases"
+
+OR
+
+  "What pages and databases do I have in Notion?"
+
+Claude will:
+1. Use COMPOSIO_SEARCH_TOOLS to find Notion tools
+2. Execute the appropriate Notion discovery tool
+3. Return your pages and databases with their IDs
+
+Step 2: CREATE A PAGE WITH A PARENT
+------------------------------------
+Once you have a page or database ID, ask:
+
+Option A - Create as child of a page:
+  "Create a Notion page called 'Status Report' as a child of 
+   page ID [your-page-id-here]"
+
+Option B - Create in a database:
+  "Add a new entry to Notion database [your-database-id] 
+   with title 'Status Report' and content 'Project completed'"
+
+Example with real ID:
+  "Create a Notion page called 'Meeting Notes' as a child of 
+   page 107d872b-594c-8135-8524-0002d9672a5a"
+
+ALTERNATIVE: USE NOTION'S WEB INTERFACE
+----------------------------------------
+1. Go to notion.so in your browser
+2. Create a page manually
+3. Get the page ID from the URL:
+   notion.so/Page-Name-abc123def456ghi789
+                      ^^^^^^^^^^^^^^^^^^^
+                      This is the page ID
+
+4. Then ask Claude:
+   "Create a new page as a child of [that-page-id]"
+
+WHAT CLAUDE CAN DO
+-------------------
+✅ Create pages (with parent ID)
+✅ Update existing pages
+✅ Read page content
+✅ Query databases
+✅ Search workspace
+✅ List pages/databases
+✅ Create databases
+✅ Add content blocks
+
+EXAMPLE WORKFLOWS
+-----------------
+
+1. "Show me all pages in my Notion workspace"
+   → Claude discovers and lists your pages
+
+2. "Create a page called 'Todo List' as a child of 
+    page abc-123-def"
+   → Claude creates the page
+
+3. "Update Notion page xyz-789-ghi and add content 
+    'Task completed'"
+   → Claude adds content to existing page
+
+4. "Search my Notion for pages about 'budget'"
+   → Claude searches and returns results
+
+5. "Create a new database in Notion called 'Projects' 
+    as a child of page abc-123-def"
+   → Claude creates a database
+
+HOW THE INTEGRATION WORKS
+--------------------------
+
+1. You ask Claude to do something with Notion
+2. Claude uses COMPOSIO_SEARCH_TOOLS to discover 
+   available Notion actions
+3. Claude uses COMPOSIO_MULTI_EXECUTE_TOOL to 
+   execute the appropriate Notion API calls
+4. The Tool Router handles authentication automatically
+
+KEY POINTS
+----------
+⚠️  You MUST provide a parent ID for new pages
+✅ Claude can discover your existing pages/databases
+✅ Authentication is already handled (default_user)
+✅ Let Claude figure out the exact tool names
+
+TROUBLESHOOTING
+---------------
+
+Issue: "Need parent ID" error
+Solution: First ask Claude to list your Notion pages,
+         then use one of those IDs as the parent
+
+Issue: "Tool not found" error  
+Solution: Let Claude discover the tools by asking naturally:
+         "List my Notion pages" instead of specifying tool names
+
+Issue: Page created but empty
+Solution: Provide content in your request:
+         "Create page with content 'Hello World'"
+
+TRY THIS FIRST
+--------------
+In Claude Desktop:
+
+1. "Show me all pages in my Notion workspace"
+   (Get familiar with what you have)
+
+2. "What databases do I have in Notion?"
+   (See your databases)
+
+3. Pick one page/database ID from the results
+
+4. "Create a Notion page called 'Test Page' as a child 
+    of page [ID-from-step-1]"
+   (Should work!)
+
+The key is to let Claude discover the tools and provide 
+the parent ID!
+

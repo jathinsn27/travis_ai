@@ -1,0 +1,210 @@
+🎉 COMPOSIO TOOL ROUTER - COMPLETE GUIDE
+=========================================
+
+WHAT'S WORKING
+--------------
+✅ Slack connected (default_user)
+✅ Notion connected (default_user)  
+✅ Tool discovery via COMPOSIO_SEARCH_TOOLS
+✅ Authentication check via COMPOSIO_MANAGE_CONNECTIONS
+✅ Tool execution via COMPOSIO_MULTI_EXECUTE_TOOL
+✅ Cross-app workflows (Notion → Slack, etc.)
+
+SETUP (ONE-TIME)
+----------------
+1. Your connections are already active!
+   Run: python test_connection.py
+   Should show both Slack and Notion connected
+
+2. Restart Claude Desktop:
+   - Quit completely (Cmd+Q)
+   - Reopen from Applications
+
+3. Verify in Claude:
+   "What tools do you have access to?"
+   Should see: COMPOSIO_SEARCH_TOOLS, COMPOSIO_MANAGE_CONNECTIONS, COMPOSIO_MULTI_EXECUTE_TOOL
+
+EXAMPLE WORKFLOWS
+-----------------
+
+📝 Example 1: Create a Notion Page
+-----------------------------------
+You: "Create a new Notion page with title 'Meeting Notes' 
+     and content 'Discussed Q4 goals'"
+
+Claude will:
+1. Search for Notion page creation tools
+2. Verify your Notion connection (already connected!)
+3. Execute NOTION_CREATE_PAGE
+4. Return the page URL
+
+📨 Example 2: Send Slack Message
+---------------------------------
+You: "Send 'Deployment complete!' to Slack channel C01234ABC"
+
+Note: Use Channel ID (C01234ABC), not #channel-name
+
+To find channel IDs:
+- In Slack: Right-click channel → View details → Channel ID
+- Or ask Claude: "List my Slack channels with IDs"
+
+🔄 Example 3: Combined Workflow
+--------------------------------
+You: "Create a Notion page called 'Project Update' with content 
+     'Launched v2.0' and send a notification to Slack channel C01234ABC 
+     saying 'New project update in Notion'"
+
+Claude will:
+1. Create the Notion page
+2. Send the Slack message
+3. Both execute in parallel!
+
+📊 Example 4: Query Notion Database
+------------------------------------
+You: "Search my Notion workspace for pages about 'budget'"
+
+Claude will:
+1. Discover Notion search/query tools
+2. Execute the search
+3. Return matching pages
+
+📋 Example 5: List Notion Pages
+--------------------------------
+You: "Show me all pages in my Notion workspace"
+
+🔍 Example 6: Read Notion Page
+-------------------------------
+You: "Read the content of Notion page with ID abc-123-def"
+
+HOW IT WORKS
+------------
+
+The MCP server exposes 3 meta-tools:
+
+1. COMPOSIO_SEARCH_TOOLS
+   - Discovers available tools from Slack/Notion APIs
+   - Returns tool names, descriptions, and schemas
+   - Shows connection status
+
+2. COMPOSIO_MANAGE_CONNECTIONS  
+   - Checks authentication status
+   - Generates OAuth URLs if needed
+   - Works with entity 'default_user'
+
+3. COMPOSIO_MULTI_EXECUTE_TOOL
+   - Executes the actual Slack/Notion tools
+   - Supports parallel execution
+   - Handles errors and retries
+
+Claude automatically:
+- Figures out which tools to use
+- Chains them together
+- Handles authentication
+- Parses responses
+
+AVAILABLE ACTIONS
+-----------------
+
+Slack (Common):
+- SLACK_CHAT_POST_MESSAGE - Send messages
+- SLACK_CHANNELS_LIST - List channels
+- SLACK_CONVERSATIONS_HISTORY - Read messages
+- SLACK_FILES_UPLOAD - Upload files
+- SLACK_USERS_LIST - List workspace users
+
+Notion (Common):
+- NOTION_CREATE_PAGE - Create new pages
+- NOTION_UPDATE_PAGE - Update existing pages
+- NOTION_RETRIEVE_PAGE - Get page content
+- NOTION_QUERY_DATABASE - Query databases
+- NOTION_CREATE_DATABASE - Create databases
+- NOTION_APPEND_BLOCK_CHILDREN - Add content blocks
+
+Note: Claude will discover the exact tool names when you ask!
+
+TIPS & BEST PRACTICES
+----------------------
+
+✅ DO:
+- Use descriptive requests: "Create a Notion page with..."
+- Ask Claude to "check connections" if something fails
+- Use Channel IDs for Slack (not #names)
+- Let Claude discover the tools - it knows what's available
+
+❌ DON'T:
+- Don't use "#channel-name" - use Channel IDs
+- Don't specify tool names - let Claude figure it out
+- Don't worry about authentication - it's already done!
+
+TROUBLESHOOTING
+---------------
+
+Issue: "Tool not found" or "404 error"
+Solution: Claude will search for the right tool name automatically.
+         Just describe what you want in plain English.
+
+Issue: Slack "channel_not_found"
+Solution: Use Channel ID (C01234ABC) not #channel-name
+         Ask: "List my Slack channels with IDs"
+
+Issue: Notion "Invalid page_id"
+Solution: Make sure page ID is correct
+         Or use search: "Find pages about X"
+
+Issue: "Not authenticated"
+Solution: Run python test_connection.py
+         Should show both connected. If not, reconnect at:
+         https://app.composio.dev/apps
+
+Issue: Changes not reflected
+Solution: Restart Claude Desktop completely (Cmd+Q, reopen)
+
+TESTING
+-------
+
+Test Connections:
+  cd /Users/tanmay/Documents/calhacks/tool-router
+  source venv/bin/activate
+  export COMPOSIO_CACHE_DIR=/Users/tanmay/Documents/calhacks/tool-router/.cache
+  python test_connection.py
+
+Expected output:
+  ✅ SLACK CONNECTED (ca_5N9XGkMpAnnP)
+  ✅ NOTION CONNECTED (ca_fByOW5p5abZ6)
+  🎉 Both Slack and Notion are ready!
+
+LOGS
+----
+
+Claude Desktop logs:
+  tail -f ~/Library/Logs/Claude/mcp*.log
+
+MCP server stderr:
+  Check for "Error executing..." messages
+
+NEXT STEPS
+----------
+
+1. ✅ Both apps connected
+2. ✅ MCP server configured
+3. ✅ Restart Claude Desktop
+4. 🚀 Try the example workflows above!
+
+Start with something simple:
+  "Check my Slack and Notion connections"
+
+Then try:
+  "List my Slack channels"
+  "Show me recent Notion pages"
+
+Then combine:
+  "Create a Notion page and notify Slack!"
+
+🎊 YOU'RE ALL SET!
+
+Both Slack and Notion are connected and working.
+The Tool Router will automatically discover and execute
+the right tools based on your natural language requests!
+
+Questions? Issues? Check the troubleshooting section above.
+

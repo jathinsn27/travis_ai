@@ -1,0 +1,128 @@
+📄 YOUR NOTION PAGE SETUP
+==========================
+
+✅ FIXED: Tool discovery now returns Notion actions!
+
+YOUR NOTION PAGE
+----------------
+Title: "thIS WORKS DUDE"
+URL: https://sordid-network-b71.notion.site/thIS-WORKS-DUDE-2976afec10f180d8b6dbc60359bddbf0
+
+Page ID (from URL): 2976afec-10f1-80d8-b6db-c60359bddbf0
+
+HOW TO USE THIS PAGE IN CLAUDE
+-------------------------------
+
+Now that tool discovery is fixed, you can:
+
+1️⃣  CREATE A CHILD PAGE
+   "Create a Notion page called 'Status Report' as a child of 
+    page 2976afec-10f1-80d8-b6db-c60359bddbf0"
+
+2️⃣  ADD CONTENT TO YOUR EXISTING PAGE  
+   "Add content 'Project completed successfully' to Notion page 
+    2976afec-10f1-80d8-b6db-c60359bddbf0"
+
+3️⃣  READ THE PAGE CONTENT
+   "Read the content of Notion page 
+    2976afec-10f1-80d8-b6db-c60359bddbf0"
+
+4️⃣  UPDATE THE PAGE
+   "Update Notion page 2976afec-10f1-80d8-b6db-c60359bddbf0 
+    and change the title to 'Updated Title'"
+
+WHAT I FIXED
+------------
+✅ Tool discovery now returns these Notion actions:
+   - NOTION_CREATE_PAGE (with parent parameter required)
+   - NOTION_RETRIEVE_PAGE
+   - NOTION_UPDATE_PAGE
+   - NOTION_APPEND_BLOCK_CHILDREN
+   - NOTION_QUERY_DATABASE
+
+✅ Each tool now shows example parameters
+
+✅ Important notes about parent IDs are included
+
+RESTART CLAUDE DESKTOP
+-----------------------
+1. Quit Claude Desktop (Cmd+Q)
+2. Reopen from Applications
+3. Wait for MCP server to load
+
+TEST IT NOW
+-----------
+In Claude Desktop, try:
+
+Test 1 - Verify tools are discovered:
+  "Search for Notion tools"
+  → Should show 5+ Notion actions
+
+Test 2 - Read your existing page:
+  "Read the content of Notion page 2976afec-10f1-80d8-b6db-c60359bddbf0"
+  → Should return the page content
+
+Test 3 - Add content to your page:
+  "Add a new paragraph to Notion page 2976afec-10f1-80d8-b6db-c60359bddbf0 
+   with text 'Added via Claude!'"
+  → Should add content to your page
+
+Test 4 - Create a child page:
+  "Create a Notion page called 'Todo List' as a child of 
+   page 2976afec-10f1-80d8-b6db-c60359bddbf0"
+  → Should create a new page under your existing page
+
+COMBINED WORKFLOW
+-----------------
+"Create a Notion page called 'Deployment Status' as a child of 
+ 2976afec-10f1-80d8-b6db-c60359bddbf0 with content 'v2.0 deployed', 
+ then send a Slack message to channel C01234ABC saying 
+ 'New deployment status page created'"
+
+EXAMPLE PARAMETERS
+------------------
+
+For NOTION_CREATE_PAGE:
+{
+  "parent": {
+    "page_id": "2976afec-10f1-80d8-b6db-c60359bddbf0"
+  },
+  "properties": {
+    "title": [{"text": {"content": "Your Page Title"}}]
+  },
+  "children": [
+    {
+      "object": "block",
+      "type": "paragraph",
+      "paragraph": {
+        "rich_text": [{"text": {"content": "Your content here"}}]
+      }
+    }
+  ]
+}
+
+For NOTION_APPEND_BLOCK_CHILDREN:
+{
+  "block_id": "2976afec-10f1-80d8-b6db-c60359bddbf0",
+  "children": [
+    {
+      "object": "block",
+      "type": "paragraph",
+      "paragraph": {
+        "rich_text": [{"text": {"content": "New paragraph content"}}]
+      }
+    }
+  ]
+}
+
+TROUBLESHOOTING
+---------------
+If tools still don't show:
+1. Make sure you restarted Claude Desktop
+2. Check logs: tail -f ~/Library/Logs/Claude/mcp*.log
+3. Ask Claude: "What Notion tools are available?"
+   Should list at least 5 tools now
+
+The tool discovery is now FIXED and will return the 
+common Notion actions with proper parameter examples!
+

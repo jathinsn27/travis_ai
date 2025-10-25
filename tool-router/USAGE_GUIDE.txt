@@ -1,0 +1,84 @@
+COMPOSIO TOOL ROUTER - USAGE GUIDE
+===================================
+
+🎉 Your Slack is connected and working!
+
+RESTART CLAUDE DESKTOP
+-----------------------
+1. Completely quit Claude Desktop (Cmd+Q)
+2. Reopen from Applications
+3. The updated MCP server will load automatically
+
+HOW TO USE IN CLAUDE
+--------------------
+
+Important: Slack channel names need to be the CHANNEL ID, not #channel-name
+
+Example 1: Send a Slack message
+--------------------------------
+You: "Send 'Hello team!' to Slack channel C01234ABC"
+
+Claude will:
+1. Use COMPOSIO_SEARCH_TOOLS to find Slack tools
+2. Use COMPOSIO_MANAGE_CONNECTIONS to verify connection (already connected!)
+3. Use COMPOSIO_MULTI_EXECUTE_TOOL to send the message
+
+Example 2: Find your Slack channel IDs
+---------------------------------------
+You: "List my Slack channels"
+
+Claude will use Slack tools to get your channels and their IDs.
+
+Example 3: Notion + Slack workflow
+-----------------------------------
+You: "Create a Notion page called 'Meeting Notes' and send 
+     'Page created!' to Slack channel C01234ABC"
+
+Claude will:
+1. Execute NOTION_CREATE_PAGE
+2. Execute SLACK_CHAT_POST_MESSAGE
+3. Both in parallel!
+
+FINDING SLACK CHANNEL IDs
+--------------------------
+Method 1: In Slack app
+- Right-click on a channel
+- Click "View channel details"
+- Scroll down - Channel ID is at the bottom
+
+Method 2: Ask Claude
+- "List all my Slack channels with their IDs"
+
+TROUBLESHOOTING
+---------------
+
+Issue: "channel_not_found" error
+Solution: Make sure to use the Channel ID (e.g. C01234ABC) not #channel-name
+
+Issue: "not_authed" or "invalid_auth"
+Solution: 
+1. Check connection: python test_connection.py
+2. If not connected, reconnect at: https://app.composio.dev/apps
+3. Make sure it's connected for entity "default_user"
+
+Issue: Tool execution fails
+Solution: Check Claude Desktop logs:
+tail -f ~/Library/Logs/Claude/mcp*.log
+
+AVAILABLE TOOLS
+---------------
+- COMPOSIO_SEARCH_TOOLS: Discover Notion & Slack tools
+- COMPOSIO_MANAGE_CONNECTIONS: Check/manage authentication
+- COMPOSIO_MULTI_EXECUTE_TOOL: Execute discovered tools
+
+The tools are meta-tools that route to actual Slack/Notion APIs!
+
+WHAT'S WORKING NOW
+------------------
+✅ Slack authentication (default_user)
+✅ Tool discovery 
+✅ Tool execution via Composio API
+✅ Error handling and logging
+
+You're all set! Try it out in Claude Desktop! 🚀
+
