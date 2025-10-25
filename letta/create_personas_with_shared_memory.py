@@ -247,41 +247,53 @@ class PersonaWithSharedMemory:
             base_blocks = persona_data["base_memory_blocks"]
             
             try:
-                print(f"\n📝 Creating persona: {name} (Slack ID: {slack_id})")
+                print(f"\n📝 Processing persona: {name} (Slack ID: {slack_id})")
                 print("-" * 70)
                 
-                # Create agent with base memory blocks
-                agent_state = self.client.agents.create(
-                    model="openai/gpt-4.1",
-                    embedding="openai/text-embedding-3-small",
-                    memory_blocks=base_blocks,
-                    tags=[slack_id, name]
-                )
-                
-                agent_id = agent_state.id
-                
-                # Attach shared blocks to this agent
-                print(f"   Attaching shared memory blocks...")
-                for block_label, block_id in self.shared_blocks.items():
-                    try:
-                        self.client.agents.blocks.attach(agent_id, block_id)
-                        print(f"   ✅ Attached: {block_label}")
-                    except Exception as e:
-                        print(f"   ⚠️  Could not attach {block_label}: {e}")
-                
+                # Check if agent already exists by tag
+                existing_agents = self.client.agents.list(tags=[slack_id])
+                if existing_agents and len(existing_agents) > 0:
+                    # Agent already exists, reuse it
+                    agent_id = existing_agents[0].id
+                    print(f"✅ Persona '{name}' already exists!")
+                    print(f"   Reusing existing agent ID: {agent_id}")
+                    
+                    # Verify shared blocks are attached
+                    print(f"   Verifying shared memory blocks...")
+                else:
+                    # Create new agent
+                    print(f"🆕 Creating new agent for {name}...")
+                    agent_state = self.client.agents.create(
+                        model="openai/gpt-4.1",
+                        embedding="openai/text-embedding-3-small",
+                        memory_blocks=base_blocks,
+                        tags=[slack_id, name]
+                    )
+                    
+                    agent_id = agent_state.id
+                    
+                    # Attach shared blocks to this agent
+                    print(f"   Attaching shared memory blocks...")
+                    for block_label, block_id in self.shared_blocks.items():
+                        try:
+                            self.client.agents.blocks.attach(agent_id, block_id)
+                            print(f"   ✅ Attached: {block_label}")
+                        except Exception as e:
+                            print(f"   ⚠️  Could not attach {block_label}: {e}")
+                 
                 created_personas[slack_id] = {
                     "name": name,
                     "agent_id": agent_id,
                     "slack_id": slack_id
                 }
                 
-                print(f"\n✅ {name.upper()} Agent Setup Complete!")
+                print(f"\n✅ {name.upper()} Agent Ready!")
                 print(f"   Agent ID: {agent_id}")
                 print(f"   Base Memory Blocks: {len(base_blocks)}")
                 print(f"   Shared Memory Blocks: {len(self.shared_blocks)}")
                 
             except Exception as e:
-                print(f"❌ Error creating persona {name}: {e}")
+                print(f"❌ Error processing persona {name}: {e}")
                 raise
         
         print("\n" + "=" * 70)
