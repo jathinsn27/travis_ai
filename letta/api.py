@@ -372,12 +372,13 @@ async def slack_events(request: Request):
 @app.get("/slack/install")
 async def slack_install():
     """Slack app installation endpoint"""
+    ngrok_domain = os.getenv("NGROK_DOMAIN", "localhost:8000")
     return {
         "message": "Slack app installation",
         "instructions": "Add this URL to your Slack app's Event Subscriptions",
-        "static_domain": "subadjacent-aboundingly-siena.ngrok-free.dev",
-        "events_url": "https://subadjacent-aboundingly-siena.ngrok-free.dev/slack/events",
-        "install_url": "https://subadjacent-aboundingly-siena.ngrok-free.dev/slack/install"
+        "static_domain": ngrok_domain,
+        "events_url": f"https://{ngrok_domain}/slack/events",
+        "install_url": f"https://{ngrok_domain}/slack/install"
     }
 
 def start_server(host: str = "0.0.0.0", port: int = 8000, use_ngrok: bool = False):
@@ -386,8 +387,14 @@ def start_server(host: str = "0.0.0.0", port: int = 8000, use_ngrok: bool = Fals
         # Set up ngrok tunnel with static domain
         try:
             # Try to use the static domain first
-            ngrok_tunnel = ngrok.connect(port, domain="subadjacent-aboundingly-siena.ngrok-free.dev")
-            print(f"🌐 Ngrok tunnel created with static domain: {ngrok_tunnel.public_url}")
+            ngrok_domain = os.getenv("NGROK_DOMAIN")
+            if ngrok_domain:
+                ngrok_tunnel = ngrok.connect(port, domain=ngrok_domain)
+                print(f"🌐 Ngrok tunnel created with static domain: {ngrok_tunnel.public_url}")
+            else:
+                print("⚠️  NGROK_DOMAIN not set, using random domain")
+                ngrok_tunnel = ngrok.connect(port)
+                print(f"🌐 Ngrok tunnel created: {ngrok_tunnel.public_url}")
         except Exception as e:
             print(f"⚠️  Could not use static domain, falling back to random domain: {e}")
             # Fallback to random domain if static domain fails

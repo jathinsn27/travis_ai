@@ -128,12 +128,13 @@ async def auth_health():
 @auth_app.get("/slack/install")
 async def auth_slack_install():
     """Slack install info from auth layer"""
+    ngrok_domain = os.getenv("NGROK_DOMAIN", "localhost:8001")
     return {
         "message": "Slack app installation (via auth middleware)",
         "instructions": "Add this URL to your Slack app's Event Subscriptions",
-        "static_domain": "subadjacent-aboundingly-siena.ngrok-free.dev",
-        "events_url": "https://subadjacent-aboundingly-siena.ngrok-free.dev/slack/events",
-        "install_url": "https://subadjacent-aboundingly-siena.ngrok-free.dev/slack/install",
+        "static_domain": ngrok_domain,
+        "events_url": f"https://{ngrok_domain}/slack/events",
+        "install_url": f"https://{ngrok_domain}/slack/install",
         "note": "This request is handled by the authentication middleware"
     }
 
@@ -143,8 +144,14 @@ def start_auth_server(host: str = "0.0.0.0", port: int = 8001, use_ngrok: bool =
         from pyngrok import ngrok
         try:
             # Use the same static domain for auth layer
-            ngrok_tunnel = ngrok.connect(port, domain="subadjacent-aboundingly-siena.ngrok-free.dev")
-            print(f"🔐 Auth middleware with static domain: {ngrok_tunnel.public_url}")
+            ngrok_domain = os.getenv("NGROK_DOMAIN")
+            if ngrok_domain:
+                ngrok_tunnel = ngrok.connect(port, domain=ngrok_domain)
+                print(f"🔐 Auth middleware with static domain: {ngrok_tunnel.public_url}")
+            else:
+                print("⚠️  NGROK_DOMAIN not set, using random domain")
+                ngrok_tunnel = ngrok.connect(port)
+                print(f"🔐 Auth middleware: {ngrok_tunnel.public_url}")
         except Exception as e:
             print(f"⚠️  Could not use static domain for auth, falling back: {e}")
             ngrok_tunnel = ngrok.connect(port)

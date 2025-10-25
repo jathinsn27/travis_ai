@@ -402,9 +402,15 @@ def start_server(host: str = "0.0.0.0", port: int = 8000, use_ngrok: bool = Fals
     if use_ngrok:
         from pyngrok import ngrok
         try:
-            # Use the static domain
-            ngrok_tunnel = ngrok.connect(port, domain="subadjacent-aboundingly-siena.ngrok-free.dev")
-            print(f"🌐 Ngrok tunnel created with static domain: {ngrok_tunnel.public_url}")
+            # Use the static domain from environment variable
+            ngrok_domain = os.getenv("NGROK_DOMAIN")
+            if ngrok_domain:
+                ngrok_tunnel = ngrok.connect(port, domain=ngrok_domain)
+                print(f"🌐 Ngrok tunnel created with static domain: {ngrok_tunnel.public_url}")
+            else:
+                print("⚠️  NGROK_DOMAIN not set, using random domain")
+                ngrok_tunnel = ngrok.connect(port)
+                print(f"🌐 Ngrok tunnel created: {ngrok_tunnel.public_url}")
         except Exception as e:
             print(f"⚠️  Could not use static domain, falling back: {e}")
             ngrok_tunnel = ngrok.connect(port)
