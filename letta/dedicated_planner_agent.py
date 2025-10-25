@@ -44,6 +44,19 @@ class DedicatedPlannerAgent:
         print("🎯 Creating Dedicated Planner Agent")
         print("=" * 70)
         
+        # Check if planner agent already exists
+        existing_planners = self.client.agents.list(tags=["planner"])
+        if existing_planners and len(existing_planners) > 0:
+            # Planner already exists, reuse it
+            self.planner_agent_id = existing_planners[0].id
+            print(f"\n✅ Planner Agent already exists!")
+            print(f"   Reusing existing agent ID: {self.planner_agent_id}")
+            print(f"   Role: Group Trip Coordinator")
+            return self.planner_agent_id
+        
+        # Create new planner agent
+        print("\n🆕 Creating new planner agent...")
+        
         planner_memory_blocks = [
             {
                 "label": "system_role",
