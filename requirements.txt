@@ -1,0 +1,11 @@
+# Dependencies managed by uv
+# Run: uv sync to install dependencies
+# Run: uv run python script.py to run scripts
+
+letta-client>=0.1.324
+fastapi
+uvicorn
+pyngrok
+python-dotenv
+requests
+slack-sdk
