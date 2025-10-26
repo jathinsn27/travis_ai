@@ -39,7 +39,7 @@ for acc in accounts:
     print(f"  Status: {acc.status}")
     print(f"  Entity/User: {user_id}")
 
-# Check for Slack, Notion, and BrightData with default_user
+# Check for Slack and Notion with default_user
 slack_accounts = [
     acc for acc in accounts
     if hasattr(acc, 'toolkit') and acc.toolkit.slug.upper() == 'SLACK'
@@ -49,12 +49,6 @@ slack_accounts = [
 notion_accounts = [
     acc for acc in accounts
     if hasattr(acc, 'toolkit') and acc.toolkit.slug.upper() == 'NOTION'
-    and hasattr(acc, 'model_extra') and acc.model_extra.get('user_id') == 'default_user'
-]
-
-brightdata_accounts = [
-    acc for acc in accounts
-    if hasattr(acc, 'toolkit') and acc.toolkit.slug.upper() == 'BRIGHTDATA'
     and hasattr(acc, 'model_extra') and acc.model_extra.get('user_id') == 'default_user'
 ]
 
@@ -74,19 +68,13 @@ if notion_accounts:
 else:
     print("❌ NOTION NOT CONNECTED")
 
-if brightdata_accounts:
-    print(f"✅ BRIGHTDATA CONNECTED")
-    print(f"   Account ID: {brightdata_accounts[0].id}")
-else:
-    print("❌ BRIGHTDATA NOT CONNECTED")
-
 print()
-connected_count = len([x for x in [slack_accounts, notion_accounts, brightdata_accounts] if x])
-if connected_count == 3:
-    print("🎉 All three apps (Slack, Notion, BrightData) are ready!")
+connected_count = len([x for x in [slack_accounts, notion_accounts] if x])
+if connected_count == 2:
+    print("🎉 All two apps (Slack, Notion) are ready!")
     print("You can now use all tools in Claude Desktop!")
 elif connected_count > 0:
-    print(f"✅ {connected_count}/3 apps connected and ready to use!")
+    print(f"✅ {connected_count}/2 apps connected and ready to use!")
 else:
     print("⚠️  Connect apps at: https://app.composio.dev/apps")
 

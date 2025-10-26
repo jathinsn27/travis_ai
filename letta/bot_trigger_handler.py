@@ -82,7 +82,7 @@ class BotTriggerHandler:
         
         try:
             # Prompt agent to summarize their preferences from chats
-            prompt = f"""Read your chats block and provide a CONCISE summary of YOUR preferences for the trip:
+            prompt = f"""Read the shared_conversations block and provide a CONCISE summary of YOUR preferences for the trip:
 
 1. What activities/experiences interest you most?
 2. Any schedule/budget constraints?

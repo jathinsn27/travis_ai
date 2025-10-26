@@ -33,7 +33,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), 'letta'))
 # Import workflow handlers
 try:
     from user_message_handler import UserMessageHandler
-    from bot_trigger_handler import BotTriggerHandler
+    from dedicated_planner_agent import DedicatedPlannerAgent
 except ImportError as e:
     print(f"⚠️  Workflow handler imports may fail: {e}")
 
@@ -216,8 +216,18 @@ async def conversation(request: Request):
                     log_request_info("bot_trigger", user, message_text)
                     
                     try:
-                        handler = BotTriggerHandler()
-                        result = handler.handle_bot_trigger()
+                        handler = DedicatedPlannerAgent()
+                        handler.create_planner_agent()
+                        result = handler.plan_group_trip({
+                            "notion_page_id": "2976afec10f180d8b6dbc60359bddbf0",
+                            "slack_channel": channel
+                        })
+                        result = {
+                            "success": result.get("success", False),
+                            "plan": result.get("itinerary", "No itinerary generated"),
+                            "execution_results": result.get("execution_results", [])
+                        }
+                        handler.cleanup()
                         
                         if result["success"]:
                             # Post trip plan to Slack
@@ -235,8 +245,8 @@ async def conversation(request: Request):
                             return {
                                 "status": "bot_trigger_processed",
                                 "workflow": "planner",
-                                "shared_conversations_updated": result["shared_conversations_updated"],
-                                "planner_agent_id": result["planner_agent_id"]
+                                "notion_page_id": result.get("notion_page_id"),
+                                "execution_results": result.get("execution_results", [])
                             }
                         else:
                             return {
@@ -316,8 +326,18 @@ async def conversation(request: Request):
                 log_request_info("bot_trigger", user, clean_text)
                 
                 try:
-                    handler = BotTriggerHandler()
-                    result = handler.handle_bot_trigger()
+                    handler = DedicatedPlannerAgent()
+                    handler.create_planner_agent()
+                    result = handler.plan_group_trip({
+                        "notion_page_id": "2976afec10f180d8b6dbc60359bddbf0",
+                        "slack_channel": channel
+                    })
+                    result = {
+                        "success": result.get("success", False),
+                        "plan": result.get("itinerary", "No itinerary generated"),
+                        "execution_results": result.get("execution_results", [])
+                    }
+                    handler.cleanup()
                     
                     if result["success"]:
                         if slack_client:

@@ -15,14 +15,20 @@ from mcp.types import Tool, TextContent
 
 def load_env():
     """Load environment variables from .env file"""
+    # Check tool-router directory first, then parent directory
     env_file = Path(__file__).parent / '.env'
+    if not env_file.exists():
+        env_file = Path(__file__).parent.parent / '.env'
+    
     if env_file.exists():
         with open(env_file) as f:
             for line in f:
                 line = line.strip()
                 if line and not line.startswith('#') and '=' in line:
                     key, value = line.split('=', 1)
-                    os.environ[key.strip()] = value.strip()
+                    # Only set if not already in environment
+                    if key.strip() not in os.environ:
+                        os.environ[key.strip()] = value.strip()
 
 # Load environment variables
 load_env()
@@ -41,11 +47,13 @@ composio_client = Composio(api_key=api_key)
 try:
     session = composio_client.experimental.tool_router.create_session(
         user_id="default_user",
-        toolkits=["notion", "slack", "brightdata"]
+        toolkits=["notion", "slack"]
     )
-    TOOL_ROUTER_URL = session.get('url', '')
+    # session is an object, not a dict - use getattr
+    TOOL_ROUTER_URL = getattr(session, 'url', '') if session else ''
 except Exception as e:
     sys.stderr.write(f"Error creating Tool Router session: {e}\n")
+    sys.stderr.flush()
     TOOL_ROUTER_URL = None
 
 @app.list_tools()
@@ -54,13 +62,13 @@ async def list_tools() -> list[Tool]:
     return [
         Tool(
             name="COMPOSIO_SEARCH_TOOLS",
-            description="Discovers tools across Notion, Slack, and BrightData based on task description. Returns relevant tools with their schemas, connection status, and descriptions. All three apps are connected for entity 'default_user'.",
+            description="Discovers tools across Notion and Slack based on task description. Returns relevant tools with their schemas, connection status, and descriptions. Both apps are connected for entity 'default_user'.",
             inputSchema={
                 "type": "object",
                 "properties": {
                     "query": {
                         "type": "string",
-                        "description": "Description of what you want to do (e.g., 'create notion page', 'send slack message', 'scrape website', 'serp search')"
+                        "description": "Description of what you want to do (e.g., 'create notion page', 'send slack message')"
                     }
                 },
                 "required": ["query"]
@@ -68,14 +76,14 @@ async def list_tools() -> list[Tool]:
         ),
         Tool(
             name="COMPOSIO_MANAGE_CONNECTIONS",
-            description="Manages authentication connections to Notion, Slack, and BrightData. Returns OAuth URLs when authentication is needed.",
+            description="Manages authentication connections to Notion and Slack. Returns OAuth URLs when authentication is needed.",
             inputSchema={
                 "type": "object",
                 "properties": {
                     "toolkits": {
                         "type": "array",
                         "items": {"type": "string"},
-                        "description": "List of toolkits to connect (e.g., ['notion', 'slack', 'brightdata'])"
+                        "description": "List of toolkits to connect (e.g., ['notion', 'slack'])"
                     },
                     "action": {
                         "type": "string",
@@ -88,7 +96,7 @@ async def list_tools() -> list[Tool]:
         ),
         Tool(
             name="COMPOSIO_MULTI_EXECUTE_TOOL",
-            description="Executes up to 20 tools in parallel across Notion, Slack, and BrightData. Use this after discovering tools with COMPOSIO_SEARCH_TOOLS. Can create Notion pages, send Slack messages, scrape websites, perform SERP searches, and more.",
+            description="Executes up to 20 tools in parallel across Notion and Slack. Use this after discovering tools with COMPOSIO_SEARCH_TOOLS. Can create Notion pages and send Slack messages.",
             inputSchema={
                 "type": "object",
                 "properties": {
@@ -109,35 +117,6 @@ async def list_tools() -> list[Tool]:
                     }
                 },
                 "required": ["tools"]
-            }
-        ),
-        Tool(
-            name="BRIGHTDATA_BROWSER_WORKFLOW",
-            description="Advanced browser automation workflows using BrightData. Combines multiple browser tools for complex scraping tasks, data extraction, and analysis.",
-            inputSchema={
-                "type": "object",
-                "properties": {
-                    "workflow_type": {
-                        "type": "string",
-                        "enum": ["scrape_and_analyze", "serp_monitoring", "ecommerce_tracking", "social_media_analysis", "competitor_research"],
-                        "description": "Type of browser workflow to execute"
-                    },
-                    "targets": {
-                        "type": "array",
-                        "items": {"type": "string"},
-                        "description": "URLs or search queries to process"
-                    },
-                    "options": {
-                        "type": "object",
-                        "description": "Workflow-specific options (screenshot, extract_links, follow_redirects, etc.)"
-                    },
-                    "output_format": {
-                        "type": "string",
-                        "enum": ["json", "html", "text", "notion_page", "slack_message"],
-                        "description": "How to format and deliver results"
-                    }
-                },
-                "required": ["workflow_type", "targets"]
             }
         )
     ]
@@ -225,123 +204,35 @@ async def call_tool(name: str, arguments: dict) -> list[TextContent]:
                 },
             ]
             
-            # Common BrightData browser tools
-            brightdata_tools = [
-                {
-                    "name": "BRIGHTDATA_WEB_SCRAPER",
-                    "description": "Scrape content from any website using BrightData proxies. Supports HTML, JSON, and text formats. Bypasses bot detection and CAPTCHAs.",
-                    "app": "BRIGHTDATA",
-                    "example_params": {
-                        "url": "https://example.com",
-                        "format": "html",
-                        "wait_for": "body",  # Wait for specific element
-                        "screenshot": False,  # Take screenshot
-                        "javascript": True   # Execute JavaScript
-                    }
-                },
-                {
-                    "name": "BRIGHTDATA_SERP_API",
-                    "description": "Get Google search results (SERP) for a query. Returns titles, URLs, snippets, and rankings.",
-                    "app": "BRIGHTDATA",
-                    "example_params": {
-                        "query": "your search query",
-                        "location": "United States",
-                        "num_results": 10,
-                        "language": "en"
-                    }
-                },
-                {
-                    "name": "BRIGHTDATA_AMAZON_SCRAPER",
-                    "description": "Scrape product data from Amazon including price, title, ratings, reviews, and availability.",
-                    "app": "BRIGHTDATA",
-                    "example_params": {
-                        "url": "https://www.amazon.com/product-url",
-                        "country": "us",
-                        "extract_reviews": True,
-                        "extract_images": True
-                    }
-                },
-                {
-                    "name": "BRIGHTDATA_LINKEDIN_SCRAPER",
-                    "description": "Extract data from LinkedIn profiles, company pages, or job postings.",
-                    "app": "BRIGHTDATA",
-                    "example_params": {
-                        "url": "https://www.linkedin.com/in/profile-url",
-                        "extract_connections": False,
-                        "extract_experience": True
-                    }
-                },
-                {
-                    "name": "BRIGHTDATA_CRAWL_API",
-                    "description": "Trigger a site crawl job to extract content across multiple pages or entire domains.",
-                    "app": "BRIGHTDATA",
-                    "example_params": {
-                        "urls": ["https://example.com", "https://example.com/page2"],
-                        "max_pages": 10,
-                        "follow_links": True,
-                        "extract_links": True
-                    }
-                },
-                {
-                    "name": "BRIGHTDATA_DATASET_LIST",
-                    "description": "List all available pre-made scrapers (datasets) from Bright Data's marketplace.",
-                    "app": "BRIGHTDATA",
-                    "example_params": {
-                        "category": "ecommerce",  # or "social", "news", etc.
-                        "country": "us"
-                    }
-                },
-                {
-                    "name": "BRIGHTDATA_GET_SNAPSHOT_RESULTS",
-                    "description": "Retrieve the scraped data from a completed crawl job by snapshot ID.",
-                    "app": "BRIGHTDATA",
-                    "example_params": {
-                        "snapshot_id": "your-snapshot-id",
-                        "format": "json"
-                    }
-                },
-                {
-                    "name": "BRIGHTDATA_WEB_UNLOCKER",
-                    "description": "Bypass bot detection, CAPTCHA, and other anti-scraping measures to extract content from websites.",
-                    "app": "BRIGHTDATA",
-                    "example_params": {
-                        "url": "https://protected-website.com",
-                        "solve_captcha": True,
-                        "use_proxy": True
-                    }
-                },
-            ]
-            
-            # Filter based on query
+            # Filter based on query - be more lenient
+            query_lower = query.lower()
             tools_found = []
-            if "notion" in query or "page" in query or "database" in query or not query:
+            if "notion" in query_lower or "append" in query_lower or "page" in query_lower or not query:
                 tools_found.extend(notion_tools)
-            if "slack" in query or "message" in query or "channel" in query or not query:
+            if "slack" in query_lower or "message" in query_lower or "channel" in query_lower or "send" in query_lower or not query:
                 tools_found.extend(slack_tools)
-            if ("brightdata" in query or "scrape" in query or "serp" in query or "search" in query or 
-                "web" in query or "browser" in query or "crawl" in query or "amazon" in query or 
-                "linkedin" in query or "unlock" in query or "dataset" in query or not query):
-                tools_found.extend(brightdata_tools)
+            
+            # If still no tools found but query is not empty, return all tools
+            if not tools_found and query:
+                tools_found = notion_tools + slack_tools
             
             result = {
                 "query": query,
                 "tools_found": tools_found,
                 "connection_status": {
                     "notion": "connected (default_user)",
-                    "slack": "connected (default_user)",
-                    "brightdata": "connected (default_user)"
+                    "slack": "connected (default_user)"
                 },
                 "important_notes": {
                     "notion": "Pages REQUIRE a parent page_id or database_id. Cannot create standalone pages.",
-                    "slack": "Use Channel IDs (C01234ABC format), not #channel-names",
-                    "brightdata": "Browser tools for web scraping, SERP search, e-commerce data, and social media. Supports JavaScript execution, CAPTCHA solving, and proxy rotation. Rate limits apply based on your plan."
+                    "slack": "Use Channel IDs (C01234ABC format), not #channel-names"
                 },
                 "next_step": "Use COMPOSIO_MULTI_EXECUTE_TOOL to execute any of these tools"
             }
             
         elif name == "COMPOSIO_MANAGE_CONNECTIONS":
             # Get or create connections for the specified toolkits
-            toolkits = arguments.get("toolkits", ["slack", "notion", "brightdata"])
+            toolkits = arguments.get("toolkits", ["slack", "notion"])
             action = arguments.get("action", "check")
             entity_id = "default_user"
             
@@ -484,170 +375,6 @@ async def call_tool(name: str, arguments: dict) -> list[TextContent]:
                 "executed_tools": len(results),
                 "results": results
             }
-            
-        elif name == "BRIGHTDATA_BROWSER_WORKFLOW":
-            # Execute advanced browser workflows
-            workflow_type = arguments.get("workflow_type")
-            targets = arguments.get("targets", [])
-            options = arguments.get("options", {})
-            output_format = arguments.get("output_format", "json")
-            
-            workflow_results = []
-            
-            try:
-                if workflow_type == "scrape_and_analyze":
-                    # Scrape multiple URLs and analyze content
-                    for target in targets:
-                        scrape_result = composio_client.tools.execute(
-                            slug="BRIGHTDATA_WEB_SCRAPER",
-                            arguments={
-                                "url": target,
-                                "format": "html",
-                                "javascript": True,
-                                "wait_for": options.get("wait_for", "body")
-                            },
-                            user_id="default_user"
-                        )
-                        workflow_results.append({
-                            "url": target,
-                            "content_length": len(str(scrape_result)),
-                            "status": "scraped"
-                        })
-                
-                elif workflow_type == "serp_monitoring":
-                    # Monitor search results for keywords
-                    for query in targets:
-                        serp_result = composio_client.tools.execute(
-                            slug="BRIGHTDATA_SERP_API",
-                            arguments={
-                                "query": query,
-                                "num_results": options.get("num_results", 10),
-                                "location": options.get("location", "United States")
-                            },
-                            user_id="default_user"
-                        )
-                        workflow_results.append({
-                            "query": query,
-                            "results_count": len(serp_result) if hasattr(serp_result, '__len__') else 1,
-                            "status": "monitored"
-                        })
-                
-                elif workflow_type == "ecommerce_tracking":
-                    # Track product prices and availability
-                    for url in targets:
-                        if "amazon.com" in url:
-                            product_result = composio_client.tools.execute(
-                                slug="BRIGHTDATA_AMAZON_SCRAPER",
-                                arguments={
-                                    "url": url,
-                                    "country": "us",
-                                    "extract_reviews": True
-                                },
-                                user_id="default_user"
-                            )
-                            workflow_results.append({
-                                "url": url,
-                                "platform": "Amazon",
-                                "status": "tracked"
-                            })
-                
-                elif workflow_type == "social_media_analysis":
-                    # Analyze social media profiles
-                    for url in targets:
-                        if "linkedin.com" in url:
-                            profile_result = composio_client.tools.execute(
-                                slug="BRIGHTDATA_LINKEDIN_SCRAPER",
-                                arguments={
-                                    "url": url,
-                                    "extract_experience": True
-                                },
-                                user_id="default_user"
-                            )
-                            workflow_results.append({
-                                "url": url,
-                                "platform": "LinkedIn",
-                                "status": "analyzed"
-                            })
-                
-                elif workflow_type == "competitor_research":
-                    # Research competitor websites
-                    for url in targets:
-                        # First scrape the main page
-                        main_result = composio_client.tools.execute(
-                            slug="BRIGHTDATA_WEB_SCRAPER",
-                            arguments={
-                                "url": url,
-                                "format": "html",
-                                "extract_links": True
-                            },
-                            user_id="default_user"
-                        )
-                        
-                        # Then get SERP data for the domain
-                        domain = url.split('/')[2]
-                        serp_result = composio_client.tools.execute(
-                            slug="BRIGHTDATA_SERP_API",
-                            arguments={
-                                "query": f"site:{domain}",
-                                "num_results": 5
-                            },
-                            user_id="default_user"
-                        )
-                        
-                        workflow_results.append({
-                            "url": url,
-                            "domain": domain,
-                            "status": "researched"
-                        })
-                
-                # Format output based on requested format
-                if output_format == "notion_page":
-                    # Create a Notion page with results
-                    notion_result = composio_client.tools.execute(
-                        slug="NOTION_CREATE_PAGE",
-                        arguments={
-                            "parent": {"page_id": "your-parent-page-id"},  # This would need to be provided
-                            "properties": {
-                                "title": [{"text": {"content": f"Browser Workflow: {workflow_type}"}}]
-                            },
-                            "children": [{
-                                "object": "block",
-                                "type": "paragraph",
-                                "paragraph": {
-                                    "rich_text": [{"text": {"content": f"Workflow Results: {json.dumps(workflow_results, indent=2)}"}}]
-                                }
-                            }]
-                        },
-                        user_id="default_user"
-                    )
-                    result = {"notion_page_created": True, "workflow_results": workflow_results}
-                
-                elif output_format == "slack_message":
-                    # Send results to Slack
-                    slack_result = composio_client.tools.execute(
-                        slug="SLACK_CHAT_POST_MESSAGE",
-                        arguments={
-                            "channel": "C01234ABC",  # This would need to be provided
-                            "text": f"Browser Workflow Results: {json.dumps(workflow_results, indent=2)}"
-                        },
-                        user_id="default_user"
-                    )
-                    result = {"slack_message_sent": True, "workflow_results": workflow_results}
-                
-                else:
-                    result = {
-                        "workflow_type": workflow_type,
-                        "targets_processed": len(targets),
-                        "results": workflow_results,
-                        "output_format": output_format
-                    }
-                
-            except Exception as e:
-                result = {
-                    "error": f"Workflow execution failed: {str(e)}",
-                    "workflow_type": workflow_type,
-                    "targets": targets
-                }
             
         else:
             result = {"error": f"Unknown tool: {name}"}
