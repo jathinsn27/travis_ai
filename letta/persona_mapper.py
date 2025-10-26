@@ -62,8 +62,17 @@ class PersonaMapper:
     }
     
     def __init__(self):
-        """Initialize the Persona Mapper."""
-        self.client = Letta(token=os.getenv("LETTA_API_KEY"))
+        """Initialize the Persona Mapper with API key and project ID."""
+        api_key = os.getenv("LETTA_API_KEY")
+        PROJECT = os.getenv("PROJECT")
+        
+        if not api_key:
+            raise ValueError("❌ LETTA_API_KEY environment variable not set!")
+        if not PROJECT:
+            raise ValueError("❌ PROJECT environment variable not set!")
+        
+        # Initialize Letta client with both token and project
+        self.client = Letta(token=api_key, project=PROJECT)
         self.agent_cache: Dict[str, str] = {}  # Cache slack_id -> agent_id mapping
     
     def get_persona_info(self, slack_id: str) -> Optional[Dict]:

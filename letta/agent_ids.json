@@ -1,0 +1,10 @@
+{
+  "chat_agent_id": "agent-df7e1907-4f6a-4332-a643-5378fc404664",
+  "planner_agent_id": "agent-2b04fb76-1a35-4379-8f98-c6beb0a6fd2b",
+  "persona_agents": {
+    "jathin": "agent-711783a6-56ca-4a05-8393-1c57bc12aed8",
+    "omkar": "agent-6e4dbaef-6b8d-4088-a771-9c4fc08df2cc",
+    "siva": "agent-31890b0a-edc4-4774-a01f-75a299d20cc3",
+    "tanmay": "agent-ee7bf15e-73a0-4573-a2b2-784aa22cec97"
+  }
+}

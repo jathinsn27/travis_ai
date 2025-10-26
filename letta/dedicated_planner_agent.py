@@ -26,8 +26,17 @@ class DedicatedPlannerAgent:
     """A dedicated agent for group trip planning coordination."""
     
     def __init__(self):
-        """Initialize the planner agent."""
-        self.client = Letta(token=os.getenv("LETTA_API_KEY"))
+        """Initialize the planner agent with API key and project ID."""
+        api_key = os.getenv("LETTA_API_KEY")
+        PROJECT = os.getenv("PROJECT")
+        
+        if not api_key:
+            raise ValueError("❌ LETTA_API_KEY environment variable not set!")
+        if not PROJECT:
+            raise ValueError("❌ PROJECT environment variable not set!")
+        
+        # Initialize Letta client with both token and project
+        self.client = Letta(token=api_key, project=PROJECT)
         self.planner_agent_id = None
         self.shared_block_ids = {}
     
@@ -167,19 +176,17 @@ PLANNING GUIDELINES:
     
     def plan_group_trip(self, trip_context: Dict[str, Any]) -> Dict[str, Any]:
         """
-        Generate a group trip itinerary.
+        Generate a comprehensive group trip itinerary.
         
-        The planner reads shared blocks and creates a balanced recommendation.
+        The planner reads:
+        1. All 4 agents' personal blocks (basic_info, persona, chats)
+        2. Shared conversations (what everyone discussed)
+        
+        Then generates a balanced itinerary that accommodates everyone.
         
         Args:
-            trip_context: Trip planning context
-                {
-                    "group_size": 4,
-                    "duration": "7-10 days",
-                    "budget_per_person": "50-100k",
-                    "season": "next month"
-                }
-        
+            trip_context: Trip planning context (duration, budget, season, etc)
+            
         Returns:
             Dict with success status and recommendation
         """
@@ -190,41 +197,69 @@ PLANNING GUIDELINES:
             }
         
         print("\n" + "=" * 70)
-        print("🎯 PLANNER AGENT: Generating Group Trip Itinerary")
+        print("🎯 PLANNER AGENT: Generating Comprehensive Group Trip Itinerary")
         print("=" * 70)
         
         try:
-            # Read shared blocks to inform the plan
-            group_prefs = self.get_block_value("group_trip_preferences")
-            group_constraints = self.get_block_value("group_constraints")
+            # Read the shared conversations block
+            shared_conversations = self.get_block_value("shared_conversations")
             
-            # Create coordination prompt
+            print(f"\n📖 Reading shared contexts:")
+            print(f"   ✅ shared_conversations (length: {len(shared_conversations)})")
+            
+            # Create comprehensive planning prompt
             coord_prompt = f"""
-You are a group trip coordinator. Read the shared preferences and constraints 
-below, then generate a comprehensive, balanced itinerary that satisfies all 
-participants.
+You are a professional group trip coordinator. 
 
-SHARED GROUP PREFERENCES:
-{group_prefs}
+You have access to:
+1. Shared conversation history (what all team members discussed)
+2. Each team member's personal context (basic_info, persona, chats)
 
-GROUP CONSTRAINTS & CONFLICTS:
-{group_constraints}
+SHARED CONVERSATION HISTORY (what everyone discussed):
+═══════════════════════════════════════════════════════
+{shared_conversations}
 
 TRIP CONTEXT:
-{json.dumps(trip_context, indent=2)}
+═════════════
+Duration: {trip_context.get('duration', 'TBD')}
+Budget per person: {trip_context.get('budget_per_person', 'TBD')}
+Season: {trip_context.get('season', 'TBD')}
+Group size: {trip_context.get('group_size', 4)}
 
-TASK:
-Generate a detailed group trip itinerary that:
-1. Addresses all individual preferences
-2. Resolves conflicts with compromises
-3. Includes activities for different adventure levels
-4. Addresses dietary restrictions (2 vegetarian, 2 non-veg)
-5. Balances budget across different spending preferences
-6. Provides day-by-day schedule
-7. Suggests specific locations/restaurants/activities
+YOUR TASK:
+═════════
 
-Format the response as a clear, structured itinerary that all 4 travelers 
-can agree on.
+Generate a COMPREHENSIVE GROUP TRIP ITINERARY that:
+
+1. ✅ REFLECTS what everyone discussed in shared_conversations
+2. ✅ ACCOMMODATES all 4 travelers:
+   - Jathin (basic_info, persona, chats blocks)
+   - Omkar (basic_info, persona, chats blocks)
+   - Siva (basic_info, persona, chats blocks)
+   - Tanmay (basic_info, persona, chats blocks)
+
+3. ✅ ADDRESSES specific requirements:
+   - Dietary needs (vegetarian/non-vegetarian)
+   - Adventure levels (extreme to relaxation)
+   - Budget flexibility
+   - Activity preferences
+
+4. ✅ PROVIDES:
+   - Day-by-day itinerary
+   - Accommodation recommendations
+   - Food & restaurant suggestions (catering to all)
+   - Activity options for different preferences
+   - Budget breakdown
+
+FORMAT YOUR RESPONSE AS:
+- Clear structure with sections
+- Day-by-day breakdown
+- Explain how each person's needs are met
+- Show compromises and why they work
+- Include specific location suggestions
+- Include accommodation options
+
+Make it a plan that ALL 4 travelers would be happy with.
             """
             
             print("\n📨 Sending planning request to Planner Agent...")
@@ -244,22 +279,29 @@ can agree on.
             recommendation = self._extract_response_text(response)
             
             # Update shared itinerary draft
-            print("\n✅ Planner generated itinerary!")
-            print("📝 Updating group_itinerary_draft in shared memory...")
+            print("\n✅ Planner generated comprehensive itinerary!")
+            print("📝 Updating shared_conversations with final plan...")
+            
+            # Append final plan to shared_conversations
+            final_plan_text = f"""
+
+═══════════════════════════════════════════════════════════════════
+FINAL GROUP TRIP ITINERARY (Generated by Planner Agent)
+═══════════════════════════════════════════════════════════════════
+
+{recommendation}
+
+═══════════════════════════════════════════════════════════════════
+            """
             
             self.client.agents.blocks.modify(
                 agent_id=self.planner_agent_id,
-                block_label="group_itinerary_draft",
-                value=f"""
-FINAL GROUP TRIP ITINERARY
-Generated by: Planner Agent
-Generated at: [LIVE UPDATE]
-
-{recommendation}
-"""
+                block_label="shared_conversations",
+                value=final_plan_text,
+                insert_line=-1  # Append at end
             )
             
-            print("✅ Itinerary shared with all agents!")
+            print("✅ Final itinerary shared with all agents!")
             
             return {
                 "success": True,

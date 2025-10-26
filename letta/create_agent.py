@@ -9,8 +9,17 @@ load_dotenv()
 
 class LettaAgentManager:
     def __init__(self):
-        """Initialize the Letta client with API key from environment."""
-        self.client = Letta(token=os.getenv("LETTA_API_KEY"))
+        """Initialize the Letta client with API key and project ID from environment."""
+        api_key = os.getenv("LETTA_API_KEY")
+        PROJECT = os.getenv("PROJECT")
+        
+        if not api_key:
+            raise ValueError("❌ LETTA_API_KEY environment variable not set!")
+        if not PROJECT:
+            raise ValueError("❌ PROJECT environment variable not set!")
+        
+        # Initialize Letta client with both token and project
+        self.client = Letta(token=api_key, project=PROJECT)
         self.agent_id = None
         self.agent_state = None
     
