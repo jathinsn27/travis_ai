@@ -221,7 +221,7 @@ class PersonaWithSharedMemory:
                 # ==========================================
                 # STEP 4: Attach shared memory block to this agent
                 # ==========================================
-                print(f"🔗 Attaching SHARED memory block to {persona_config['name']}'s agent...")
+                print(f"🔗 Attaching SHARED memory blocks to {persona_config['name']}'s agent...")
                 
                 try:
                     self.client.agents.blocks.attach(
@@ -230,7 +230,17 @@ class PersonaWithSharedMemory:
                     )
                     print(f"   ✅ Shared block attached: shared_conversations")
                 except Exception as e:
-                    print(f"   ⚠️  Could not attach shared block: {e}")
+                    print(f"   ⚠️  Could not attach shared_conversations block: {e}")
+                
+                # Also attach shared_chats block so agent can read user messages
+                try:
+                    self.client.agents.blocks.attach(
+                        agent_state.id,
+                        self.shared_chats_block.id
+                    )
+                    print(f"   ✅ Shared block attached: shared_chats")
+                except Exception as e:
+                    print(f"   ⚠️  Could not attach shared_chats block: {e}")
                 
                 # ==========================================
                 # SUMMARY for this persona
@@ -239,7 +249,7 @@ class PersonaWithSharedMemory:
                 print(f"   Identity ID: {identity.id}")
                 print(f"   Agent ID: {agent_state.id}")
                 print(f"   Unique Blocks: basic_info, persona, summary")
-                print(f"   Shared Block: shared_conversations")
+                print(f"   Shared Blocks: shared_conversations, shared_chats")
                 
             except Exception as e:
                 print(f"❌ Error processing {persona_key}: {e}")
@@ -409,12 +419,9 @@ class PersonaWithSharedMemory:
             print(f"   │  ├─ basic_info (2000 chars)")
             print(f"   │  ├─ persona (3000 chars)")
             print(f"   │  └─ summary (4000 chars)")
-            print(f"   ├─ SUMMARY Block:")
-            print(f"   │  └─ summary (4000 chars)")
-            print(f"   └─ CONFLICTS Block:")
-            print(f"      └─ conflicts_resolve (3000 chars)")
-            print(f"   Shared Block:")
-            print(f"      └─ shared_conversations (15000 chars)")
+            print(f"   └─ SHARED Blocks:")
+            print(f"      ├─ shared_conversations (15000 chars)")
+            print(f"      └─ shared_chats (20000 chars)")
         
         print("\n" + "-" * 70)
         print("\n🔗 SHARED MEMORY BLOCK:")

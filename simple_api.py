@@ -91,6 +91,42 @@ def is_simple_greeting(message: str) -> bool:
     
     return False
 
+def extract_location_from_message(message_text: str) -> str:
+    """Extract destination/location from @bot message.
+    
+    Examples:
+    - "@bot plan a trip to goa" → "goa"
+    - "@bot i want to visit bali" → "bali"
+    - "@bot plan for himalayas" → "himalayas"
+    - "@bot start planning" → "" (no location)
+    """
+    try:
+        # Remove @bot mention first
+        clean_text = re.sub(r'<@[A-Z0-9]+>|\s*@bot\s*', '', message_text, flags=re.IGNORECASE).strip()
+        
+        # Common location keywords and patterns
+        location_keywords = [
+            r'to\s+(\w+)',          # "to goa" → goa
+            r'in\s+(\w+)',          # "in bali" → bali
+            r'for\s+(\w+)',         # "for himalayas" → himalayas
+            r'visit\s+(\w+)',       # "visit delhi" → delhi
+            r'trip\s+to\s+(\w+)',   # "trip to goa" → goa
+        ]
+        
+        for pattern in location_keywords:
+            match = re.search(pattern, clean_text, re.IGNORECASE)
+            if match:
+                location = match.group(1).strip()
+                # Filter out common verbs/words that aren't locations
+                exclude = ['a', 'the', 'me', 'you', 'him', 'her', 'us', 'them']
+                if location.lower() not in exclude and len(location) > 2:
+                    return location.lower()
+        
+        return ""  # No location found
+    except Exception as e:
+        print(f"⚠️  Error extracting location: {e}")
+        return ""
+
 def has_bot_mention(text: str) -> bool:
     """Check if message mentions the bot (@bot or <@BOT_USER_ID>)"""
     if not text:
@@ -216,11 +252,17 @@ async def conversation(request: Request):
                     log_request_info("bot_trigger", user, message_text)
                     
                     try:
+                        # Extract location if mentioned in the message
+                        location = extract_location_from_message(message_text)
+                        if location:
+                            print(f"   📍 Location detected: {location}")
+                        
                         handler = DedicatedPlannerAgent()
                         handler.create_planner_agent()
                         result = handler.plan_group_trip({
                             "notion_page_id": "2976afec10f180d8b6dbc60359bddbf0",
-                            "slack_channel": channel
+                            "slack_channel": channel,
+                            "location_constraint": location  # ← Pass extracted location
                         })
                         result = {
                             "success": result.get("success", False),
@@ -230,17 +272,19 @@ async def conversation(request: Request):
                         handler.cleanup()
                         
                         if result["success"]:
-                            # Post trip plan to Slack
-                            if slack_client:
+                            # Post Notion link to Slack as fallback (in case MCP fails)
+                            # DedicatedPlannerAgent tries to post via MCP, but we handle it here too
+                            if slack_client and result.get("notion_page_id"):
                                 try:
+                                    notion_page_id = result.get("notion_page_id")
                                     slack_client.chat_postMessage(
                                         channel=channel,
-                                        text=f"🎉 TRIP PLAN GENERATED!\n\n{result['plan'][:2000]}...",
+                                        text=f"🎉 Trip itinerary ready!\n📄 View in Notion: https://www.notion.so/{notion_page_id}",
                                         thread_ts=ts
                                     )
-                                    print(f"✅ Trip plan posted to Slack")
+                                    print(f"✅ Notion link posted to Slack")
                                 except Exception as e:
-                                    print(f"⚠️  Could not post to Slack: {e}")
+                                    print(f"⚠️  Could not post Notion link to Slack: {e}")
                             
                             return {
                                 "status": "bot_trigger_processed",
@@ -326,11 +370,17 @@ async def conversation(request: Request):
                 log_request_info("bot_trigger", user, clean_text)
                 
                 try:
+                    # Extract location if mentioned in the message
+                    location = extract_location_from_message(message_text)
+                    if location:
+                        print(f"   📍 Location detected: {location}")
+                    
                     handler = DedicatedPlannerAgent()
                     handler.create_planner_agent()
                     result = handler.plan_group_trip({
                         "notion_page_id": "2976afec10f180d8b6dbc60359bddbf0",
-                        "slack_channel": channel
+                        "slack_channel": channel,
+                        "location_constraint": location  # ← Pass extracted location
                     })
                     result = {
                         "success": result.get("success", False),
@@ -340,16 +390,19 @@ async def conversation(request: Request):
                     handler.cleanup()
                     
                     if result["success"]:
-                        if slack_client:
+                        # Post Notion link to Slack as fallback (in case MCP fails)
+                        # DedicatedPlannerAgent tries to post via MCP, but we handle it here too
+                        if slack_client and result.get("notion_page_id"):
                             try:
+                                notion_page_id = result.get("notion_page_id")
                                 slack_client.chat_postMessage(
                                     channel=channel,
-                                    text=f"🎉 TRIP PLAN GENERATED!\n\n{result['plan'][:2000]}...",
+                                    text=f"🎉 Trip itinerary ready!\n📄 View in Notion: https://www.notion.so/{notion_page_id}",
                                     thread_ts=ts
                                 )
-                                print(f"✅ Trip plan posted to Slack")
+                                print(f"✅ Notion link posted to Slack")
                             except Exception as e:
-                                print(f"⚠️  Could not post to Slack: {e}")
+                                print(f"⚠️  Could not post Notion link to Slack: {e}")
                         
                         return {
                             "status": "bot_trigger_processed",

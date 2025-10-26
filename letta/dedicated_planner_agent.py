@@ -26,34 +26,89 @@ class DedicatedPlannerAgent:
         self.mapper = PersonaMapper()
         self.summaries = {}
         
+        # Import RuntimeIDManager
+        from runtime_id_manager import RuntimeIDManager
+        self.id_manager = RuntimeIDManager()
+        
         tool_router_path = os.getenv("TOOL_ROUTER_PATH", "/Users/omkarpodey/travis_ai/tool-router/main.py")
         self.mcp_client = MCPClient(tool_router_path)
         self.mcp_client.start()
         print("✅ MCP client initialized")
     
     def get_agent_summary(self, agent_id: str, persona_name: str) -> str:
-        """Get summarized perspective from an agent"""
+        """Get summarized perspective from an agent and save to summary block"""
         try:
-            prompt = """Read the shared_conversations block and provide a CONCISE summary of YOUR preferences for the trip:
-1. What activities/experiences interest you most?
-2. Any schedule/budget constraints?
-3. Key preferences or requirements?
-4. Any red flags or deal-breakers?
-Keep it to 3-4 bullet points."""
+            prompt = """Please analyze the following information to provide a CONCISE summary of YOUR preferences for the trip:
+
+📚 MEMORY BLOCKS TO READ:
+1. Read your basic_info block (your background/status)
+2. Read your persona block (your preferences and personality)
+3. Read the shared_chats block (what ALL team members have said in Slack)
+4. Read the shared_conversations block (any previous planning discussions)
+
+YOUR SUMMARY SHOULD INCLUDE:
+1. What activities/experiences interest you most? (based on your persona + what team said)
+2. Any schedule/budget constraints? (from chats and your preferences)
+3. Key preferences or requirements? (your must-haves)
+4. Any red flags or deal-breakers? (things to avoid)
+
+Format: Keep it to 3-4 concise bullet points. Be specific about YOUR needs while acknowledging team preferences from shared_chats."""
             
             response = self.client.agents.messages.create(
                 agent_id=agent_id,
                 messages=[MessageCreate(role="user", content=[TextContent(text=prompt)])]
             )
             
+            summary_text = ""
             for msg in response.messages:
                 if msg.message_type == "assistant_message":
-                    self.summaries[persona_name] = msg.content
-                    return msg.content
+                    summary_text = msg.content
+                    break
+            
+            if summary_text:
+                # Store in memory
+                self.summaries[persona_name] = summary_text
+                
+                # Save to agent's summary block
+                self._save_summary_to_block(agent_id, persona_name, summary_text)
+                
+                return summary_text
+            
             return ""
         except Exception as e:
             print(f"Error getting summary: {e}")
             return ""
+    
+    def _save_summary_to_block(self, agent_id: str, persona_name: str, summary_text: str):
+        """Save the generated summary to the agent's summary memory block"""
+        try:
+            # Get the agent's blocks
+            blocks = self.client.agents.blocks.list(agent_id=agent_id)
+            blocks_list = blocks.data if hasattr(blocks, 'data') else blocks
+            
+            # Find the summary block
+            summary_block = None
+            for block in blocks_list:
+                if block.label == "summary":
+                    summary_block = block
+                    break
+            
+            if summary_block:
+                # Update the summary block with the generated summary
+                updated_value = f"SUMMARY FOR {persona_name.upper()}\n\nGenerated at runtime based on preferences and team chat:\n\n{summary_text}"
+                
+                # Use correct Letta API: modify takes agent_id, block_label, and value
+                self.client.agents.blocks.modify(
+                    agent_id=agent_id,
+                    block_label="summary",
+                    value=updated_value
+                )
+                print(f"✅ Summary saved to {persona_name}'s summary block")
+            else:
+                print(f"⚠️  No summary block found for {persona_name}")
+        
+        except Exception as e:
+            print(f"⚠️  Could not save summary to block: {e}")
     
     def summarize_all_agents(self) -> Dict[str, str]:
         """Get summaries from all 4 agents"""
@@ -95,7 +150,7 @@ Preferences:
         except Exception as e:
             return ""
     
-    def generate_final_itinerary(self) -> str:
+    def generate_final_itinerary(self, location_constraint: str = None) -> str:
         """Generate beautiful emoji-rich itinerary"""
         planner_id = self.get_planner_agent_id()
         if not planner_id:
@@ -103,7 +158,12 @@ Preferences:
         
         try:
             summaries_text = "\n\n".join([f"{name}:\n{summary}" for name, summary in self.summaries.items()])
-            prompt = f"""Create BEAUTIFULLY FORMATTED 7-10 day trip with emojis!
+            
+            location_note = ""
+            if location_constraint:
+                location_note = f"\n🎯 DESTINATION: Plan for {location_constraint} specifically!"
+            
+            prompt = f"""Create BEAUTIFULLY FORMATTED 7-10 day trip with emojis!{location_note}
 
 FORMATTING:
 - Use relevant emojis (🛫✈️🏔️🏖️🍽️🌅🎨 etc)
@@ -130,14 +190,24 @@ Generate: ## 🗺️ OVERVIEW, ## 🗓️ DAILY ITINERARY (Day 1-7), ## 💰 BUD
             return ""
     
     def get_planner_agent_id(self) -> str:
-        """Get or create planner agent"""
+        """Get or create planner agent - reuse existing one from runtime_ids.json"""
         if self.planner_agent_id:
             return self.planner_agent_id
         
+        # Step 1: Check runtime_ids.json first (most recent)
+        stored_id = self.id_manager.get_planner_agent_id()
+        if stored_id:
+            print(f"♻️  Reusing existing planner agent: {stored_id}")
+            self.planner_agent_id = stored_id
+            return stored_id
+        
+        # Step 2: Try to find in API
         try:
             agents = self.client.agents.list()
             for agent in agents:
                 if "planner" in agent.name.lower():
+                    print(f"♻️  Found existing planner agent in API: {agent.id}")
+                    self.id_manager.set_planner_agent_id(agent.id)
                     self.planner_agent_id = agent.id
                     return agent.id
         except:
@@ -146,7 +216,7 @@ Generate: ## 🗺️ OVERVIEW, ## 🗓️ DAILY ITINERARY (Day 1-7), ## 💰 BUD
         return None
     
     def create_planner_agent(self) -> str:
-        """Create planner agent if needed"""
+        """Create planner agent if needed - save to runtime_ids.json"""
         existing = self.get_planner_agent_id()
         if existing:
             return existing
@@ -154,9 +224,14 @@ Generate: ## 🗺️ OVERVIEW, ## 🗓️ DAILY ITINERARY (Day 1-7), ## 💰 BUD
         try:
             agent = self.client.agents.create(name="planner_agent", tags=["planner"], model="openai/gpt-4o-mini")
             self.planner_agent_id = agent.id
-            print(f"✅ Created planner agent")
+            
+            # Save to runtime_ids.json
+            self.id_manager.set_planner_agent_id(agent.id)
+            
+            print(f"✅ Created planner agent: {agent.id}")
             return agent.id
-        except:
+        except Exception as e:
+            print(f"❌ Error creating planner agent: {e}")
             return None
     
     def execute_mcp_calls_from_response(self, response_text: str, notion_page_id: str, slack_channel: str) -> List[Dict]:
@@ -256,7 +331,7 @@ Generate: ## 🗺️ OVERVIEW, ## 🗓️ DAILY ITINERARY (Day 1-7), ## 💰 BUD
             
             self.summarize_all_agents()
             conflict = self.get_conflict_analysis()
-            itinerary = self.generate_final_itinerary()
+            itinerary = self.generate_final_itinerary(trip_context.get("location_constraint"))
             
             if not itinerary:
                 return {"success": False, "error": "Failed to generate itinerary"}
